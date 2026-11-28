@@ -3,6 +3,7 @@ import { m } from 'framer-motion';
 import type { LevelProps } from '../../game/types';
 import { Agree, Row, Stage } from '../shared/controls';
 import s from './SlipperySlope.module.css';
+import { dialogIsOpen } from '../shared/keys';
 
 // '#' rocks stop you; the goal does not. Fastest route: → ↑ → ↑ ←.
 const grid = ['...#..', '#.....', '.#..#.', '...#..', '#.....', '....#.'];
@@ -32,6 +33,7 @@ export function SlipperySlope({ onSolved }: LevelProps) {
   useEffect(() => {
     const keys: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     function onKey(e: KeyboardEvent) {
+      if (dialogIsOpen()) return;
       const dir = keys[e.key];
       if (!dir) return;
       e.preventDefault();

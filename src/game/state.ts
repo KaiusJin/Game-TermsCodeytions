@@ -15,11 +15,14 @@ export type GameState = {
   failures: number[];
   startedAt: number;
   finishedAt: number;
+  /** When the clock was paused (a dialog covers the agreement), or null while it runs. */
+  pausedAt: number | null;
 };
 export type GameAction =
   | { type: 'home' }
   | { type: 'retry' | 'continue' | 'solve'; attempt: number; now: number }
   | { type: 'fail'; attempt: number }
+  | { type: 'pause' | 'resume'; now: number }
   | { type: 'start'; run: string[]; now: number; practice?: boolean };
 
 export const defaultSeconds = 30;
@@ -29,7 +32,7 @@ export function attemptDuration(levelId: string): number {
   return ((isLevelId(levelId) ? levelMeta[levelId].seconds : undefined) ?? defaultSeconds) * 1000;
 }
 
-export const initialState: GameState = { screen: 'home', completed: false, attempt: 0, run: [], index: 0, completedLevels: [], deadline: 0, practice: false, failures: [], startedAt: 0, finishedAt: 0 };
+export const initialState: GameState = { screen: 'home', completed: false, attempt: 0, run: [], index: 0, completedLevels: [], deadline: 0, practice: false, failures: [], startedAt: 0, finishedAt: 0, pausedAt: null };
 
 export function currentLevelId(state: GameState): string {
   return state.run[state.index] ?? levelIds[0];
@@ -46,14 +49,22 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (run.length === 0) return state;
       return {
         ...state, screen: 'playing', run, index: 0, practice: action.practice ?? false, deadline: action.now + attemptDuration(run[0]), attempt: state.attempt + 1,
-        failures: run.map(() => 0), startedAt: action.now, finishedAt: 0,
+        failures: run.map(() => 0), startedAt: action.now, finishedAt: 0, pausedAt: null,
       };
     }
     case 'home':
-      return { ...state, screen: 'home' };
+      return { ...state, screen: 'home', pausedAt: null };
+    case 'pause':
+      return state.screen === 'playing' && state.pausedAt === null ? { ...state, pausedAt: action.now } : state;
+    case 'resume': {
+      if (state.pausedAt === null) return state;
+      // Time spent paused counts neither against the deadline nor toward the run's total time.
+      const paused = action.now - state.pausedAt;
+      return { ...state, pausedAt: null, deadline: state.deadline + paused, startedAt: state.startedAt + paused };
+    }
     case 'retry':
       return (state.screen === 'playing' || state.screen === 'failed') && state.attempt === action.attempt
-        ? { ...state, screen: 'playing', deadline: action.now + attemptDuration(currentLevelId(state)), attempt: state.attempt + 1 }
+        ? { ...state, screen: 'playing', deadline: action.now + attemptDuration(currentLevelId(state)), attempt: state.attempt + 1, pausedAt: null }
         : state;
     case 'fail':
       return state.screen === 'playing' && state.attempt === action.attempt ? withFailure(state) : state;
@@ -68,7 +79,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const index = state.index + 1;
       const next = state.run[index];
       return next
-        ? { ...state, screen: 'playing', index, deadline: action.now + attemptDuration(next), attempt: state.attempt + 1 }
+        ? { ...state, screen: 'playing', index, deadline: action.now + attemptDuration(next), attempt: state.attempt + 1, pausedAt: null }
         : { ...state, screen: 'finished', completed: state.completed || !state.practice, finishedAt: action.now };
     }
   }

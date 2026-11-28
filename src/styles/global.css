@@ -37,7 +37,8 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 button { font: inherit; color: inherit; }
 button:disabled { cursor: not-allowed; }
 button:focus-visible, a:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3px solid var(--accent-mid); outline-offset: 3px; }
-h1:focus, section:focus { outline: none; }
+/* Headings and regions receive programmatic focus for screen readers; they never need a visible ring. */
+h1[tabindex]:focus, h1[tabindex]:focus-visible, section[tabindex]:focus, section[tabindex]:focus-visible { outline: none; }
 ::selection { color: var(--ink); background: var(--accent); }
 .eyebrow { font: 600 10px var(--mono); letter-spacing: 1.6px; color: var(--blue-text); text-transform: uppercase; }
 

@@ -69,8 +69,9 @@ const solvers: Record<LevelId, Solver> = {
   },
   'are-you-sure': async (page, stage) => {
     await agree(stage).click();
-    for (let i = 0; i < 3; i++) await button(page, 'Yes').click();
-    await button(page, 'No').click();
+    const ask = (question: string) => page.getByRole('alertdialog', { name: question });
+    for (const question of ['Are you sure you want to agree?', 'Really sure?', 'Legally, morally and emotionally sure?']) await button(ask(question), 'Yes').click();
+    await button(ask('Do you want to cancel your agreement?'), 'No').click();
   },
   'backwards': async (_, stage) => {
     await stage.getByLabel('Signature').fill('eerga I');
@@ -407,7 +408,7 @@ const solvers: Record<LevelId, Solver> = {
 };
 
 async function openLevel(page: Page, title: string) {
-  await page.goto('/');
+  await page.goto('');
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.type('codey');
   const key = page.getByRole('complementary', { name: 'Answer key (playtesting)' });
@@ -430,3 +431,40 @@ for (const [id, meta] of Object.entries(levelCopy) as [LevelId, (typeof levelCop
     expect(errors).toEqual([]);
   });
 }
+
+test('a full run plays 15 agreements in rising difficulty and ends on the result screen', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const byTitle = new Map(Object.entries(levelCopy).map(([id, meta]) => [meta.title, id as LevelId]));
+  await page.goto('');
+  await button(page, /Let’s agree/).click();
+  const tiers: number[] = [];
+  for (let n = 1; n <= 15; n++) {
+    const stage = page.locator(`section[aria-label^="Agreement ${n}: "]`);
+    await expect(stage).toBeVisible({ timeout: 10_000 });
+    const title = (await stage.getAttribute('aria-label'))!.replace(`Agreement ${n}: `, '');
+    const id = byTitle.get(title)!;
+    tiers.push(levelCopy[id].tier);
+    await solvers[id](page, stage);
+  }
+  await expect(page.getByRole('heading', { name: /You and Codey/ })).toBeVisible({ timeout: 10_000 });
+  expect([...tiers].sort()).toEqual(tiers);
+  await expect(page.getByText('Disagreements')).toBeVisible();
+  await expect(page.getByText('15/15')).toBeVisible();
+  await expect(page.getByLabel(/Result per agreement/)).toHaveText(/^(🟦{5}\n?){3}$/u);
+  await expect(button(page, 'Copy my result')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('result-screen.png'), fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test('the clock stops while a dialog covers the agreement', async ({ page }) => {
+  await openLevel(page, levelCopy['opposite-day'].title);
+  const timer = page.getByRole('timer');
+  const before = Number((await timer.textContent())!.replace('s', ''));
+  await button(page, 'How to play').click();
+  await page.waitForTimeout(3000);
+  await button(page, 'Close dialog').click();
+  const after = Number((await timer.textContent())!.replace('s', ''));
+  expect(before - after).toBeLessThanOrEqual(1);
+});

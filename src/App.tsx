@@ -38,7 +38,7 @@ export default function App() {
   }, [game.screen, game.index]);
 
   useEffect(() => {
-    if (game.screen !== 'playing') return;
+    if (game.screen !== 'playing' || game.pausedAt !== null) return;
     function tick() {
       const remaining = Math.max(0, game.deadline - Date.now());
       setSecondsLeft(remaining / 1000);
@@ -47,7 +47,7 @@ export default function App() {
     tick();
     const timer = window.setInterval(tick, 100);
     return () => window.clearInterval(timer);
-  }, [game.screen, game.attempt, game.deadline]);
+  }, [game.screen, game.attempt, game.deadline, game.pausedAt]);
 
   useEffect(() => {
     if (game.screen !== 'solved' && game.screen !== 'failed') return;
@@ -70,6 +70,16 @@ export default function App() {
     onSolved: () => dispatch({ type: 'solve', attempt: game.attempt, now: Date.now() }),
     onFailed: () => dispatch({ type: 'fail', attempt: game.attempt }),
   }), [game.attempt]);
+
+  // Dialogs cover the agreement, so the clock stops while one is open.
+  function openDialog(kind: 'how' | 'levels') {
+    dispatch({ type: 'pause', now: Date.now() });
+    setDialog(kind);
+  }
+  function closeDialog() {
+    setDialog(null);
+    dispatch({ type: 'resume', now: Date.now() });
+  }
 
   function startRun() {
     setDialog(null);
@@ -94,14 +104,14 @@ export default function App() {
         </button>
         <nav aria-label="Main navigation">
           <button className={styles.iconButton} onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn} aria-label={soundOn ? copy.sound.on : copy.sound.off} title={soundOn ? copy.sound.on : copy.sound.off}><Icon name={soundOn ? 'sound' : 'mute'} size={18} /></button>
-          <button className={styles.navButton} onClick={() => setDialog('how')}>{copy.nav.how}</button>
-          <button className={styles.navOutline} onClick={() => setDialog('levels')}><Icon name="grid" size={15} />{copy.nav.levels}<span className={styles.navCount}>{game.completedLevels.length}/{levels.length}</span></button>
+          <button className={styles.navButton} onClick={() => openDialog('how')}>{copy.nav.how}</button>
+          <button className={styles.navOutline} onClick={() => openDialog('levels')}><Icon name="grid" size={15} />{copy.nav.levels}<span className={styles.navCount}>{game.completedLevels.length}/{levels.length}</span></button>
         </nav>
       </header>
 
       <main id="main" className={styles.main}>
         <m.div key={isGame ? 'game' : game.screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .22 }}>
-          {game.screen === 'home' && <Home completed={game.completed} onStart={startRun} onHow={() => setDialog('how')} />}
+          {game.screen === 'home' && <Home completed={game.completed} onStart={startRun} onHow={() => openDialog('how')} />}
           {isGame && <section className={styles.game} id="page-title" tabIndex={-1} aria-label={`Agreement ${game.index + 1}`}>
             <GameToolbar runLength={game.run.length} index={game.index} secondsLeft={secondsLeft} totalSeconds={activeLevel.seconds ?? defaultSeconds} running={game.screen === 'playing'} onHome={goHome} />
             <div inert={game.screen !== 'playing'}>
@@ -123,7 +133,7 @@ export default function App() {
 
       {answerKey.open && <AnswerKey currentId={isGame ? levelId : null} onPlay={practise} onClose={answerKey.close} />}
 
-      {dialog && <Dialog title={dialog === 'how' ? copy.dialogs.howTitle : copy.dialogs.levelsTitle} onClose={() => setDialog(null)}>
+      {dialog && <Dialog title={dialog === 'how' ? copy.dialogs.howTitle : copy.dialogs.levelsTitle} onClose={closeDialog}>
         {dialog === 'how' ? <HowToPlay /> : <Collection completedLevels={game.completedLevels} onNewRun={startRun} />}
       </Dialog>}
     </div>

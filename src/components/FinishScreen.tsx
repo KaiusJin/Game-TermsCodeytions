@@ -16,6 +16,15 @@ type FinishScreenProps = {
   onHome: () => void;
 };
 
+/** The page to link to: the embedding page when framed (e.g. the CSC Game Channel), otherwise this one. */
+function shareUrl(): string {
+  try {
+    const top = window.top?.location;
+    if (top && top !== window.location) return top.origin + top.pathname;
+  } catch { /* A cross-origin parent can't be read; fall back to our own address. */ }
+  return window.location.origin + window.location.pathname.replace(/index\.html$/, '');
+}
+
 export function FinishScreen({ practice, failures, elapsedMs, discovered, total, onNewRun, onHome }: FinishScreenProps) {
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const disagreements = failures.reduce((a, b) => a + b, 0);
@@ -26,7 +35,7 @@ export function FinishScreen({ practice, failures, elapsedMs, discovered, total,
 
   async function share() {
     try {
-      await navigator.clipboard.writeText(shareText(failures, elapsedMs, window.location.origin));
+      await navigator.clipboard.writeText(shareText(failures, elapsedMs, shareUrl()));
       setCopied('done');
     } catch {
       setCopied('failed');

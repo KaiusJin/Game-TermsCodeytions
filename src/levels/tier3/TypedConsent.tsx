@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { LevelProps } from '../../game/types';
 import { Agree, Row, Stage } from '../shared/controls';
 import s from './TypedConsent.module.css';
+import { dialogIsOpen } from '../shared/keys';
 
 const target = 'AGREE';
 
@@ -18,6 +19,7 @@ export function TypedConsent({ onSolved, onFailed }: LevelProps) {
   }
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
+      if (dialogIsOpen()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Enter' && typedRef.current === 5) { e.preventDefault(); onSolved(); return; }
       if (/^[a-z]$/i.test(e.key) && typedRef.current < 5) feed(e.key.toUpperCase());

@@ -129,6 +129,19 @@ describe('run stats', () => {
     expect(state.finishedAt - state.startedAt).toBe(60_000);
   });
 
+  it('stops the clock while paused and excludes the pause from the run time', () => {
+    let state = gameReducer(initialState, { now: 0, type: 'start', run });
+    const deadline = state.deadline;
+    state = gameReducer(state, { type: 'pause', now: 5_000 });
+    expect(gameReducer(state, { type: 'pause', now: 6_000 })).toBe(state);
+    state = gameReducer(state, { type: 'resume', now: 65_000 });
+    expect(state.deadline).toBe(deadline + 60_000);
+    expect(state.startedAt).toBe(60_000);
+    expect(state.pausedAt).toBeNull();
+    expect(gameReducer(state, { type: 'resume', now: 70_000 })).toBe(state);
+    expect(gameReducer(initialState, { type: 'pause', now: 1 })).toBe(initialState);
+  });
+
   it('formats a shareable result', () => {
     expect(formatDuration(222_400)).toBe('3:42');
     expect(formatDuration(3_729_000)).toBe('1:02:09');

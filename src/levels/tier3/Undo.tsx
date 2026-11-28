@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import type { LevelProps } from '../../game/types';
 import { Agree, Stage } from '../shared/controls';
 import s from './Undo.module.css';
+import { dialogIsOpen } from '../shared/keys';
 
 export function Undo({ onSolved }: LevelProps) {
   const [undone, setUndone] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
+      if (dialogIsOpen()) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); setUndone(true); }
     }
     window.addEventListener('keydown', onKey);

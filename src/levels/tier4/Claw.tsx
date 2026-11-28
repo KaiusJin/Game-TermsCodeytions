@@ -3,6 +3,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import type { LevelProps } from '../../game/types';
 import { Agree, Stage } from '../shared/controls';
 import s from './Claw.module.css';
+import { dialogIsOpen } from '../shared/keys';
 
 type ClawPhase = 'idle' | 'down' | 'grab' | 'up' | 'carry' | 'release' | 'done';
 
@@ -55,6 +56,7 @@ export function Claw({ onSolved, onFailed }: LevelProps) {
 
   useEffect(() => {
     const down = (e: globalThis.KeyboardEvent) => {
+      if (dialogIsOpen()) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setDir(e.key === 'ArrowLeft' ? -1 : 1); }
     };
     const up = (e: globalThis.KeyboardEvent) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setDir(0); };
