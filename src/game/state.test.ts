@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { levelById, levels } from './levels';
-import { pickRun, tierQuota } from './run';
+import { pickRun, tierQuota, unplayedWeight } from './run';
 import { formatDuration, resultGrid, shareText } from './share';
 import { attemptDuration, currentLevelId, defaultSeconds, gameReducer, initialState, loadProgress, runLength, saveProgress } from './state';
 
@@ -36,6 +36,31 @@ describe('random runs', () => {
       const tiers = picked.map(id => levelById(id)!.tier);
       expect([...tiers].sort()).toEqual(tiers);
     }
+  });
+
+  it('favours agreements the player has not signed yet', () => {
+    // Mark half of every tier as played, then count how often each half is drawn.
+    const played = levels.filter((_, i) => i % 2 === 0).map(level => level.id);
+    const playedSet = new Set(played);
+    let fromPlayed = 0;
+    let fromUnplayed = 0;
+    for (let i = 0; i < 400; i++) {
+      for (const id of pickRun(played)) {
+        if (playedSet.has(id)) fromPlayed++; else fromUnplayed++;
+      }
+    }
+    expect(unplayedWeight).toBeGreaterThan(1);
+    expect(fromUnplayed).toBeGreaterThan(fromPlayed * 2);
+    expect(fromPlayed).toBeGreaterThan(0);
+  });
+
+  it('still draws valid, difficulty-ordered runs once everything has been played', () => {
+    const everything = levels.map(level => level.id);
+    const picked = pickRun(everything);
+    expect(picked).toHaveLength(runLength);
+    expect(new Set(picked).size).toBe(runLength);
+    const tiers = picked.map(id => levelById(id)!.tier);
+    expect([...tiers].sort()).toEqual(tiers);
   });
 
   it('varies between runs', () => {

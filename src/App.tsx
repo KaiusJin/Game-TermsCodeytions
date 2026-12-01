@@ -83,7 +83,7 @@ export default function App() {
 
   function startRun() {
     setDialog(null);
-    const run = pickRun();
+    const run = pickRun(game.completedLevels);
     preloadLevels(run);
     dispatch({ type: 'start', run, now: Date.now() });
   }

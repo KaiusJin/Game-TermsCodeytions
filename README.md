@@ -32,7 +32,7 @@ Before the first e2e run, install the browser with `npx playwright install chrom
 
 ## Playtesting
 
-A hidden answer key shows the solution to the current agreement and lets you jump to any of the 80. To toggle it, type `codey` anywhere outside a text field, or click the ✳ in the footer five times quickly.
+A hidden answer key shows the solution to the current agreement and lets you jump to any of the 80. To toggle it, click the ✳ in the footer five times quickly.
 
 ## Deployment
 

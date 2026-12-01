@@ -409,8 +409,9 @@ const solvers: Record<LevelId, Solver> = {
 
 async function openLevel(page: Page, title: string) {
   await page.goto('');
-  await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.type('codey');
+  // The answer key opens after five quick taps on the ✳ in the footer.
+  const spark = page.locator('footer button').first();
+  for (let i = 0; i < 5; i++) await spark.click();
   const key = page.getByRole('complementary', { name: 'Answer key (playtesting)' });
   await key.getByRole('button', { name: /All \d+ agreements/ }).click();
   await key.locator('li button').filter({ has: page.locator('b').getByText(title, { exact: true }) }).click();

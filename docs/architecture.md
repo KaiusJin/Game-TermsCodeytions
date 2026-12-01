@@ -6,7 +6,7 @@ Terms & Codeytions is a static single-page app. React manages all state and `loc
 
 Home → a run of 15 agreements → finish screen.
 
-- `pickRun` draws 3, 3, 4, 3 and 2 agreements from tiers 1 to 5, so difficulty rises through the run.
+- `pickRun` draws 3, 3, 4, 3 and 2 agreements from tiers 1 to 5, so difficulty rises through the run. Agreements the player hasn't signed yet are 4× as likely to be drawn, so new runs keep surfacing unseen puzzles.
 - Each attempt has a deadline: 30 seconds by default, or the agreement's own `seconds` value.
 - Solving an agreement shows the Agree stamp and moves on. Failing or timing out shows the Disagree stamp and restarts only that agreement.
 - The run tracks Disagrees per agreement and total time. The finish screen turns these into stats and a copyable result grid.
@@ -22,7 +22,7 @@ src/
 ├── motionFeatures.ts    # Framer Motion feature bundle, loaded on demand
 ├── sound/               # Synthesized stamp sounds and the sound setting
 ├── components/          # Agreement frame, toolbar, stamp overlay, finish screen, dialogs
-│   └── answerKey/       # Hidden answer key and its secret triggers
+│   └── answerKey/       # Hidden answer key (five taps on the footer ✳)
 ├── content/
 │   ├── en.ts            # Interface copy
 │   └── levels.ts        # Agreement metadata (pure data)

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const secret = 'codey';
 const tapsNeeded = 5;
 const tapWindowMs = 2000;
 const storageKey = 'terms-codeytions:counsel';
@@ -10,8 +9,8 @@ function readOpen(): boolean {
 }
 
 /**
- * Hidden answer key for playtesting. It toggles when someone types “codey” outside a text field,
- * or calls `tapSecret` five times within two seconds (wired to the ✳ in the footer).
+ * Hidden answer key for playtesting. It toggles when `tapSecret` is called five times within
+ * two seconds (wired to the ✳ in the footer).
  */
 export function useAnswerKey() {
   const [open, setOpen] = useState(readOpen);
@@ -20,17 +19,6 @@ export function useAnswerKey() {
   useEffect(() => {
     try { localStorage.setItem(storageKey, open ? '1' : '0'); } catch { /* Remembering the toggle is optional. */ }
   }, [open]);
-
-  useEffect(() => {
-    let buffer = '';
-    function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.key.length !== 1) return;
-      buffer = (buffer + e.key.toLowerCase()).slice(-secret.length);
-      if (buffer === secret) { buffer = ''; setOpen(o => !o); }
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   const tapSecret = useCallback(() => {
     const now = Date.now();
